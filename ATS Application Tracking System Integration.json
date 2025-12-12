@@ -1,0 +1,553 @@
+{
+  "name": "ATS Application Tracking System Integration",
+  "nodes": [
+    {
+      "parameters": {
+        "sendTo": "={{ $('Parse Email Data').item.json.applicantEmail }}",
+        "subject": "=Application Received - {{ $('Parse Email Data').item.json.position }}",
+        "message": "=Dear {{ $('Parse Email Data').item.json.applicantName }},\n\nThank you for applying for the {{ $('Parse Email Data').item.json.position }} position. We have received your application and will review it shortly.\n\nBest regards,\nHR Team",
+        "options": {}
+      },
+      "id": "70b4255c-bdc0-44b7-bd96-d856a53161f0",
+      "name": "Send Confirmation Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -1600,
+        1376
+      ],
+      "webhookId": "337fc0bd-8c97-421b-a1bf-999d9803f111",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "qFwlywYtS60xhRh7",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Parse Email Data').item.json.applicantEmail }}",
+        "subject": "=Application Status - {{ $('Parse Email Data').item.json.position }}",
+        "message": "=Dear {{ $('Parse Email Data').item.json.applicantName }},\n\nThank you for your interest in the {{ $('Parse Email Data').item.json.position }} position. Unfortunately, your application does not meet our minimum experience requirements at this time.\n\nWe encourage you to apply again in the future.\n\nBest regards,\nHR Team",
+        "options": {}
+      },
+      "id": "32d6906b-566f-444e-88f5-b7425bb7824d",
+      "name": "Send Rejection Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        -1792,
+        1568
+      ],
+      "webhookId": "b3c31be5-a125-4a8c-ba51-ae17d971c292",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "qFwlywYtS60xhRh7",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "downloadAttachments": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailReadImap",
+      "typeVersion": 2.1,
+      "position": [
+        -3392,
+        1472
+      ],
+      "id": "0e869f4e-9d68-4599-8a29-0819cd515df5",
+      "name": "Email Trigger (IMAP)",
+      "credentials": {
+        "imap": {
+          "id": "BODL6KFKwwGePF8j",
+          "name": "IMAP account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "binaryToPropery",
+        "binaryPropertyName": "attachment_0",
+        "destinationKey": "resumeFile",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        -2720,
+        1472
+      ],
+      "id": "efaf8c07-e91f-4ab6-8477-754ba7de3b3f",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.affinda.com/v2/resumes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "Authorization",
+              "value": "Bearer aff_b3415befe7758047e7f6278721a80729d57c5b9b"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "file",
+              "value": "={{$json.resumeFile}} "
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.3,
+      "position": [
+        -2496,
+        1472
+      ],
+      "id": "59c92316-d038-48cf-a440-a25fdb271245",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "fe3fOrSxPzoAtEpm",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ (['java','sql','spring','html','css'].filter(skill =>\n  $json.data.skills.some(s => s.name.toLowerCase().includes(skill))\n).length) >= 3 }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -2272,
+        1472
+      ],
+      "id": "1c8d068d-2bb3-45e2-8b05-d2435bfbac6a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1kHvy_cH3dN1UNuzOKxe_OPR88sSESioXfUBr-0ZRQI4",
+          "mode": "list",
+          "cachedResultName": "Shortlisted_Candidates.xlsx",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1kHvy_cH3dN1UNuzOKxe_OPR88sSESioXfUBr-0ZRQI4/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Candidates",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1kHvy_cH3dN1UNuzOKxe_OPR88sSESioXfUBr-0ZRQI4/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Candiate Name": "={{ $('Parse Email Data').item.json.applicantName }}",
+            "Skills Found": "={{ $json.data.skills\n   .map(s => s.name.toLowerCase())\n   .filter(skill => ['java','sql','spring','html','css'].some(req => skill.includes(req)))\n   .join(', ') }}",
+            "Status": "Shortlisted",
+            "Date/Time": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Candiate Name",
+              "displayName": "Candiate Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Skills Found",
+              "displayName": "Skills Found",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Date/Time",
+              "displayName": "Date/Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -2048,
+        1376
+      ],
+      "id": "e846c9fa-85fc-4c9a-b5f0-4b96f09a6756",
+      "name": "Append row in sheet",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "T9f107uwRqOO5Qjf",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1Q8e8rvu45sdSAUjUBTR5QfL4Cz9jxpp4YsgKBbGvIho",
+          "mode": "list",
+          "cachedResultName": "Rejected_Candidates",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Q8e8rvu45sdSAUjUBTR5QfL4Cz9jxpp4YsgKBbGvIho/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Sheet1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1Q8e8rvu45sdSAUjUBTR5QfL4Cz9jxpp4YsgKBbGvIho/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Candidate Name": "={{ $('Parse Email Data').item.json.applicantName }}",
+            "Skills Found": "={{ $json.data.skills.map(s => s.name).join(', ') }}",
+            "Status": "Rejected❌",
+            "Date/Time": "={{ $now.toISO() }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Candidate Name",
+              "displayName": "Candidate Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Skills Found",
+              "displayName": "Skills Found",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Date/Time",
+              "displayName": "Date/Time",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -2048,
+        1568
+      ],
+      "id": "446aae78-0e4b-4b4c-a657-9062ecd6b9ca",
+      "name": "Append row in sheet1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "T9f107uwRqOO5Qjf",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "calendar": {
+          "__rl": true,
+          "value": "baskar06202006@gmail.com",
+          "mode": "list",
+          "cachedResultName": "baskar06202006@gmail.com"
+        },
+        "additionalFields": {
+          "description": "=Interview scheduled for {{ $('Parse Email Data').item.json.position }} position",
+          "summary": "=Interview with {{ $('Parse Email Data').item.json.applicantName }}"
+        }
+      },
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        -1824,
+        1376
+      ],
+      "id": "169437b9-feae-47ed-867c-5c72f50bdff1",
+      "name": "Create an event",
+      "credentials": {
+        "googleCalendarOAuth2Api": {
+          "id": "eV5V25AIeN3rh9hM",
+          "name": "Google Calendar account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "applicantEmail",
+              "value": "={{ $json.from }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "applicantName",
+              "value": "={{ $json.from.split('<')[0].trim() || $json.from }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "position",
+              "value": "={{ $json.subject }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "730270e1-5f71-41e8-9868-68a177b97d87",
+      "name": "Parse Email Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -3168,
+        1472
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "id-1",
+              "leftValue": "={{ $binary.attachment_0 }}",
+              "operator": {
+                "type": "string",
+                "operation": "exists"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "b95d3d30-fc5d-4643-80ae-0886f7f11748",
+      "name": "Check Has Attachment",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -2944,
+        1472
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in sheet1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Create an event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet1": {
+      "main": [
+        [
+          {
+            "node": "Send Rejection Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create an event": {
+      "main": [
+        [
+          {
+            "node": "Send Confirmation Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Email Trigger (IMAP)": {
+      "main": [
+        [
+          {
+            "node": "Parse Email Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Email Data": {
+      "main": [
+        [
+          {
+            "node": "Check Has Attachment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Has Attachment": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "09e0e77b-aade-4e93-ae18-bac2fc6a1e12",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "bd7d5d6008e5d0d750dc66e82637390d521349b6c29197463f2ca32840df5448"
+  },
+  "id": "MAtFMMbGolqQK8zy",
+  "tags": []
+}
